@@ -192,3 +192,4 @@ Thumbs.db
 
 # Optional public metadata response cache
 .spotapi-cache/
+uv.lock
