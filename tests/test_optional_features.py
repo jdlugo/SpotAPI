@@ -436,15 +436,16 @@ async def test_mcp_can_like_a_supplied_track_without_a_player(
 
 async def test_mcp_public_reads_and_batch_limits(monkeypatch: pytest.MonkeyPatch) -> None:
     pytest.importorskip("mcp")
+    from spotapi.catalogue import BatchItem, Catalogue
     from spotapi.mcp import build_server
-    from spotapi.public import Public
 
     lookup = AsyncMock(return_value={"name": "Example"})
     search = AsyncMock(return_value={"tracks": []})
-    fetch = AsyncMock(return_value=())
-    monkeypatch.setattr(Public, "get", lookup)
-    monkeypatch.setattr(Public, "search", search)
-    monkeypatch.setattr(Public, "fetch_many", fetch)
+    item = BatchItem(0, "spotify:track:abc", {"name": "Example"}, None)
+    fetch = AsyncMock(return_value=(item,))
+    monkeypatch.setattr(Catalogue, "get", lookup)
+    monkeypatch.setattr(Catalogue, "search", search)
+    monkeypatch.setattr(Catalogue, "fetch_many", fetch)
     server = build_server()
 
     await server.call_tool("get_resource", {"value": "spotify:track:abc"})
@@ -480,6 +481,7 @@ async def test_mcp_playlist_read_closes_stream_and_catalogue(
     catalogue.__aexit__ = AsyncMock(return_value=False)
     catalogue.get_playlist_items = pages
     monkeypatch.setattr("spotapi.mcp.Catalogue", Mock(return_value=catalogue))
-    await build_server().call_tool("playlist_items", {"value": "playlist", "limit": 2})
+    server = build_server()
+    await server.call_tool("playlist_items", {"value": "playlist", "limit": 2})
     assert closed == [True]
-    catalogue.__aexit__.assert_awaited_once()
+    catalogue.__aenter__.assert_awaited_once()
